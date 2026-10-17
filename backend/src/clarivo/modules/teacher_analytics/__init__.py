@@ -1,0 +1,2 @@
+"""Aggregated teacher insight module."""
+
