@@ -1,0 +1,2 @@
+"""Student lecture progress module."""
+

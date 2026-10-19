@@ -6,9 +6,8 @@ from sqlalchemy import pool
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from clarivo.core.config import get_settings
+from clarivo.db import models as db_models  # noqa: F401
 from clarivo.db.base import Base
-from clarivo.modules.lectures.infrastructure import models as lecture_models  # noqa: F401
-from clarivo.modules.users.infrastructure import models as user_models  # noqa: F401
 
 config = context.config
 config.set_main_option("sqlalchemy.url", get_settings().database_url)

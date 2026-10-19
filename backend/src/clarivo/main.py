@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 from clarivo.api.router import api_router
 from clarivo.core.config import get_settings
 from clarivo.core.logging import configure_logging
+from clarivo.core.openapi import API_DESCRIPTION, OPENAPI_TAGS
 from clarivo.db.session import dispose_database
 from clarivo.shared.exceptions import ResourceConflictError, ResourceNotFoundError
 
@@ -24,9 +25,19 @@ def create_app() -> FastAPI:
 
     application = FastAPI(
         title=settings.app_name,
+        description=API_DESCRIPTION,
         version=settings.app_version,
         docs_url="/docs" if settings.environment != "production" else None,
+        openapi_url="/openapi.json" if settings.environment != "production" else None,
+        openapi_tags=OPENAPI_TAGS,
         redoc_url=None,
+        swagger_ui_parameters={
+            "defaultModelsExpandDepth": 1,
+            "displayRequestDuration": True,
+            "filter": True,
+            "persistAuthorization": False,
+            "tryItOutEnabled": True,
+        },
         lifespan=lifespan,
     )
 

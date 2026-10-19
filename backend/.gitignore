@@ -12,6 +12,10 @@ storage/*
 !storage/transcripts/
 !storage/uploads/
 !storage/videos/
+storage/frames/*
+storage/transcripts/*
+storage/uploads/*
+storage/videos/*
 !storage/frames/.gitkeep
 !storage/transcripts/.gitkeep
 !storage/uploads/.gitkeep

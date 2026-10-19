@@ -22,12 +22,18 @@ institution.
 
 ## AI context boundary
 
-The tutor may use transcript content from before the student's current position and at most five
-minutes after it. The forward window is configured through
-`CLARIVO_TRANSCRIPT_FUTURE_CONTEXT_SECONDS` and defaults to `300` seconds.
+The tutor uses a five-minute asymmetric context window: two minutes before the student's current
+position and three minutes after it. The boundaries are configured through
+`CLARIVO_TRANSCRIPT_PAST_CONTEXT_SECONDS` (default `120`) and
+`CLARIVO_TRANSCRIPT_FUTURE_CONTEXT_SECONDS` (default `180`).
 
 The configured window is a maximum, not a requirement to expose future content. Retrieval and
 prompting must still avoid giving away later answers or concepts unnecessarily.
+
+The tutor also extracts the exact frame at the saved playback timestamp. The frame and transcript
+are complementary evidence: the frame supplies visible board, diagram, slide, PDF, and screen
+content, while the transcript supplies the teacher's spoken explanation. Only one resized JPEG is
+sent per question to keep local memory, network payload, and vision-token cost bounded.
 
 ## Doubt history
 

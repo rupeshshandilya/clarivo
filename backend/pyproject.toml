@@ -25,6 +25,15 @@ dev = [
     "pytest-asyncio>=0.25,<1",
     "ruff>=0.9,<1",
 ]
+worker = [
+    "av>=14,<17",
+    "httpx>=0.28,<1",
+    "pillow>=11,<13",
+]
+
+[project.scripts]
+clarivo-worker = "clarivo.workers.lecture_processing:main"
+clarivo-tutor-worker = "clarivo.workers.tutor_answering:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/clarivo"]

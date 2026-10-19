@@ -13,10 +13,14 @@ class InstitutionType(StrEnum):
 
 
 class TeacherCreate(BaseModel):
-    display_name: str = Field(min_length=1, max_length=160)
-    email: str | None = Field(default=None, max_length=320)
-    institution_name: str = Field(min_length=1, max_length=200)
-    institution_type: InstitutionType
+    display_name: str = Field(
+        min_length=1, max_length=160, examples=["Anita Sharma"]
+    )
+    email: str | None = Field(default=None, max_length=320, examples=["anita@example.com"])
+    institution_name: str = Field(
+        min_length=1, max_length=200, examples=["North Star School"]
+    )
+    institution_type: InstitutionType = Field(examples=[InstitutionType.SCHOOL])
 
 
 class TeacherUpdate(BaseModel):

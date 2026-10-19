@@ -1,12 +1,14 @@
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, true
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from clarivo.modules.lectures.infrastructure.models import CourseModel, LectureModel
 from clarivo.modules.lectures.infrastructure.repository import LectureRepository
 from clarivo.modules.teacher_analytics.api.schemas import AnalyticsOverview
+from clarivo.modules.users.infrastructure.models import TeacherModel
 from clarivo.modules.users.infrastructure.repository import TeacherRepository
+from clarivo.shared.exceptions import ResourceNotFoundError
 
 
 class TeacherAnalyticsService:
@@ -14,30 +16,44 @@ class TeacherAnalyticsService:
         self.session = session
 
     async def overview(self, teacher_id: UUID) -> AnalyticsOverview:
-        await TeacherRepository(self.session).get(teacher_id)
-        courses = await self.session.scalar(
+        course_count = (
             select(func.count(CourseModel.id)).where(CourseModel.teacher_id == teacher_id)
-        )
-        lectures = await self.session.scalar(
-            select(func.count(LectureModel.id)).where(LectureModel.teacher_id == teacher_id)
-        )
-        published = await self.session.scalar(
-            select(func.count(LectureModel.id)).where(
-                LectureModel.teacher_id == teacher_id, LectureModel.status == "published"
+        ).scalar_subquery()
+        lecture_stats = (
+            select(
+                func.count(LectureModel.id).label("total"),
+                func.count(LectureModel.id)
+                .filter(LectureModel.status == "published")
+                .label("published"),
+                func.count(LectureModel.id)
+                .filter(LectureModel.status.in_(["queued", "processing"]))
+                .label("processing"),
             )
+            .where(LectureModel.teacher_id == teacher_id)
+            .subquery()
         )
-        processing = await self.session.scalar(
-            select(func.count(LectureModel.id)).where(
-                LectureModel.teacher_id == teacher_id,
-                LectureModel.status.in_(["queued", "processing"]),
+        result = (
+            await self.session.execute(
+                select(
+                    course_count,
+                    lecture_stats.c.total,
+                    lecture_stats.c.published,
+                    lecture_stats.c.processing,
+                )
+                .select_from(TeacherModel)
+                .join(lecture_stats, true())
+                .where(TeacherModel.id == teacher_id)
             )
-        )
+        ).one_or_none()
+        if result is None:
+            raise ResourceNotFoundError("Teacher not found")
+        courses, lectures, published, processing = result
         return AnalyticsOverview(
             teacher_id=teacher_id,
-            courses=courses or 0,
-            lectures=lectures or 0,
-            published_lectures=published or 0,
-            processing_lectures=processing or 0,
+            courses=courses,
+            lectures=lectures,
+            published_lectures=published,
+            processing_lectures=processing,
         )
 
     async def validate_scope(
@@ -46,10 +62,13 @@ class TeacherAnalyticsService:
         course_id: UUID | None = None,
         lecture_id: UUID | None = None,
     ) -> None:
-        await TeacherRepository(self.session).get(teacher_id)
         repository = LectureRepository(self.session)
-        if course_id is not None:
-            await repository.get_course(teacher_id, course_id)
         if lecture_id is not None:
-            await repository.get_lecture(teacher_id, lecture_id)
+            lecture = await repository.get_lecture(teacher_id, lecture_id)
+            if course_id is not None and lecture.course_id != course_id:
+                raise ResourceNotFoundError("Lecture not found in the selected course")
+        elif course_id is not None:
+            await repository.get_course(teacher_id, course_id)
+        else:
+            await TeacherRepository(self.session).get(teacher_id)
 
